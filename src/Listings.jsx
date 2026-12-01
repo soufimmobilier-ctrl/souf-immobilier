@@ -6,7 +6,7 @@ const heater = { chauffe_eau: 'Chauffe-eau', chauffe_bain: 'Chauffe-bain', none:
 const nearby = [['near_transport','Transport'],['near_school','Écoles'],['near_mosque','Mosquée'],['near_grocery','Alimentation'],['near_clothes','Vêtements'],['near_fastfood','Fast-food']];
 
 // Cloudinary serves a size and format adapted to the device
-const resized = url => url.replace('/upload/', '/upload/f_auto,q_auto,c_limit,w_700/');
+const resized = (url, width = 700) => url.replace('/upload/', `/upload/f_auto,q_auto,c_limit,w_${width}/`);
 
 const card = { background: '#fff', color: '#172235', borderRadius: 16, overflow: 'hidden', boxShadow: '0 8px 24px #0004' };
 const action = { border: 0, borderRadius: 10, padding: '12px 16px', fontSize: 16, fontWeight: 700, color: '#fff', cursor: 'pointer' };
@@ -14,9 +14,7 @@ const action = { border: 0, borderRadius: 10, padding: '12px 16px', fontSize: 16
 function Card({ l, price, children }) {
   const unit = l.kind === 'furnished' ? 'nuit' : 'mois';
   return <article style={card}>
-    <div style={{ display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory' }}>
-      {l.photos.map(p => <img key={p} src={resized(p)} alt="Photo du logement" loading="lazy" style={{ width: '100%', flex: '0 0 100%', height: 220, objectFit: 'cover', scrollSnapAlign: 'start' }} />)}
-    </div>
+    <Photos photos={l.photos} />
     <div style={{ padding: 14 }}>
       <b style={{ fontSize: 20, color: '#d97300' }}>{price} DA / {unit}</b>
       <p><b>{l.commune}</b> · {l.district}<br />{l.kind === 'furnished' ? 'Meublé' : 'Non meublé'} · {l.rooms} pièce(s)</p>
@@ -36,6 +34,26 @@ function Card({ l, price, children }) {
       {children}
     </div>
   </article>;
+}
+
+const strip = { display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory' };
+const slide = { flex: '0 0 100%', scrollSnapAlign: 'start', objectFit: 'contain' };
+
+// Photos shown whole; a tap opens them full screen
+function Photos({ photos }) {
+  const [open, setOpen] = useState(null);
+  return <>
+    <div style={{ ...strip, background: '#111' }}>
+      {photos.map((p, i) => <img key={p} src={resized(p)} alt={`Photo ${i + 1}`} loading="lazy" onClick={() => setOpen(i)} style={{ ...slide, width: '100%', height: 260, cursor: 'pointer' }} />)}
+    </div>
+    <p style={{ margin: '6px 14px 0', fontSize: 13, color: '#667' }}>{photos.length} photo(s) · touchez pour agrandir{photos.length > 1 ? ', glissez pour voir les autres' : ''}</p>
+    {open !== null && <div style={{ position: 'fixed', inset: 0, zIndex: 30, background: '#000', display: 'flex', flexDirection: 'column' }}>
+      <button style={{ ...action, background: '#333', margin: 12 }} onClick={() => setOpen(null)}>✕ Fermer</button>
+      <div style={{ ...strip, flex: 1, minHeight: 0 }} ref={el => { if (el && !el.dataset.ready) { el.dataset.ready = '1'; el.scrollLeft = open * el.clientWidth; } }}>
+        {photos.map((p, i) => <img key={p} src={resized(p, 1280)} alt={`Photo ${i + 1} en grand`} style={{ ...slide, width: '100%', height: '100%' }} />)}
+      </div>
+    </div>}
+  </>;
 }
 
 const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(270px,1fr))', gap: 16 };
