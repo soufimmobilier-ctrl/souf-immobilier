@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Account from './Account.jsx';
 
 const categories = [
   { name: 'Appartements', icon: '▥', detail: 'Découvrir les appartements', cls: 'apartments' },
@@ -12,6 +13,7 @@ export default function App() {
   const [district, setDistrict] = useState('Tout El Oued');
   const [budget, setBudget] = useState('Sans limite');
   const [notice, setNotice] = useState('');
+  const [accountOpen, setAccountOpen] = useState(false);
 
   function search(e) {
     e.preventDefault();
@@ -31,7 +33,7 @@ export default function App() {
         <a href="#about">À propos</a>
         <a href="#contact">Contact</a>
       </nav>
-      <button className="account" onClick={() => setNotice('La connexion des utilisateurs sera activée lors du branchement de Supabase.')}>Mon compte</button>
+      <button className="account" onClick={() => setAccountOpen(true)}>Mon compte</button>
       <button className="post" onClick={() => setNotice('Le dépôt d’annonce sera disponible après la mise en place des comptes propriétaires et de la validation administrative.')}>＋ Déposer une annonce</button>
     </header>
 
@@ -62,5 +64,6 @@ export default function App() {
       <div><b>♧</b> Accompagnement personnalisé</div><div><b>◇</b> Annonces vérifiées par l’administration</div><div><b>⌁</b> Mise en relation sécurisée</div>
     </section>
     <footer id="about"><span>© {new Date().getFullYear()} SOUF Immobilier</span><span id="contact">Votre partenaire immobilier à El Oued</span></footer>
+    {accountOpen && <Account onClose={() => setAccountOpen(false)} />}
   </main>;
 }
