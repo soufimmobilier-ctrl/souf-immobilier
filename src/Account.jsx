@@ -9,7 +9,7 @@ export const supabase = createClient(
 
 const roles = { admin: 'Administrateur', agent: 'Employé', user: 'Utilisateur' };
 
-export default function Account({ onClose }) {
+export default function Account({ onClose, onAdmin }) {
   const [session, setSession] = useState(null);
   const [role, setRole] = useState('');
   const [email, setEmail] = useState('');
@@ -55,6 +55,7 @@ export default function Account({ onClose }) {
       {session ? <>
         <p>{session.user.email}</p>
         <p><b>{roles[role] || '...'}</b></p>
+        {role === 'admin' && <button style={{ ...button, background: '#34465d' }} onClick={onAdmin}>Gérer les annonces</button>}
         <button style={button} onClick={() => supabase.auth.signOut()}>Se déconnecter</button>
       </> : <form onSubmit={login}>
         <input style={field} type="email" placeholder="Email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />

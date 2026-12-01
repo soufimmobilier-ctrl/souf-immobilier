@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Account from './Account.jsx';
 import AddListing from './AddListing.jsx';
+import Listings, { AdminPanel } from './Listings.jsx';
 
 const categories = [
   { name: 'Appartements', icon: '▥', detail: 'Découvrir les appartements', cls: 'apartments' },
@@ -16,6 +17,8 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
   const [postOpen, setPostOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [version, setVersion] = useState(0);
 
   function search(e) {
     e.preventDefault();
@@ -62,11 +65,14 @@ export default function App() {
       </button>)}
     </section>
 
+    <Listings version={version} />
+
     <section className="services" id="services">
       <div><b>♧</b> Accompagnement personnalisé</div><div><b>◇</b> Annonces vérifiées par l’administration</div><div><b>⌁</b> Mise en relation sécurisée</div>
     </section>
     <footer id="about"><span>© {new Date().getFullYear()} SOUF Immobilier</span><span id="contact">Votre partenaire immobilier à El Oued</span></footer>
-    {accountOpen && <Account onClose={() => setAccountOpen(false)} />}
+    {accountOpen && <Account onClose={() => setAccountOpen(false)} onAdmin={() => { setAccountOpen(false); setAdminOpen(true); }} />}
     {postOpen && <AddListing onClose={() => setPostOpen(false)} onLogin={() => { setPostOpen(false); setAccountOpen(true); }} />}
+    {adminOpen && <AdminPanel onClose={() => { setAdminOpen(false); setVersion(v => v + 1); }} />}
   </main>;
 }
