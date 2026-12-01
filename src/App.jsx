@@ -1,78 +1,64 @@
 import React, { useState } from 'react';
 import Account from './Account.jsx';
 import AddListing from './AddListing.jsx';
-import Listings, { AdminPanel } from './Listings.jsx';
+import Admin from './Admin.jsx';
+import Listings, { Detail } from './Listings.jsx';
+import { COMMUNES } from './lib.js';
 
-const categories = [
-  { name: 'Appartements', icon: '▥', detail: 'Découvrir les appartements', cls: 'apartments' },
-  { name: 'Villas', icon: '⌂', detail: 'Maisons et villas', cls: 'villas' },
-  { name: 'Terrains', icon: '▧', detail: 'Terrains à bâtir', cls: 'land' },
-  { name: 'Locaux commerciaux', icon: '▤', detail: 'Espaces professionnels', cls: 'shops' },
-];
+const svg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' };
+const Search = () => <svg {...svg}><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>;
+const User = () => <svg {...svg}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>;
+const Plus = () => <svg {...svg} strokeWidth="2.6"><path d="M12 5v14M5 12h14" /></svg>;
 
 export default function App() {
-  const [type, setType] = useState('Tous les biens');
-  const [district, setDistrict] = useState('Tout El Oued');
-  const [budget, setBudget] = useState('Sans limite');
-  const [notice, setNotice] = useState('');
-  const [accountOpen, setAccountOpen] = useState(false);
-  const [postOpen, setPostOpen] = useState(false);
-  const [adminOpen, setAdminOpen] = useState(false);
+  const [view, setView] = useState('home');
+  const [filters, setFilters] = useState({ kind: '', commune: '', max: '' });
+  const [modal, setModal] = useState(null);
+  const [selected, setSelected] = useState(null);
   const [version, setVersion] = useState(0);
+  const set = patch => setFilters(f => ({ ...f, ...patch }));
+  const close = () => { setModal(null); setVersion(v => v + 1); };
 
-  function search(e) {
-    e.preventDefault();
-    setNotice(`Recherche : ${type} · ${district} · ${budget}. Les annonces seront affichées ici dès leur publication.`);
-  }
-
-  return <main>
-    <header className="topbar">
-      <a className="brand" href="#" aria-label="SOUF Immobilier accueil">
-        <span className="brand-mark">⌂</span><span>SOUF <b>IMMOBILIER</b></span>
-      </a>
-      <nav>
-        <a className="active" href="#">Accueil</a>
-        <a href="#categories">À vendre</a>
-        <a href="#categories">À louer</a>
-        <a href="#services">Nos services</a>
-        <a href="#about">À propos</a>
-        <a href="#contact">Contact</a>
-      </nav>
-      <button className="account" onClick={() => setAccountOpen(true)}>Mon compte</button>
-      <button className="post" onClick={() => setPostOpen(true)}>＋ Déposer une annonce</button>
-    </header>
-
-    <section className="hero">
-      <div className="shade"></div>
-      <div className="hero-content">
-        <div className="location">⌖ &nbsp; El Oued · Algérie</div>
-        <h1><em>SOUF</em> Immobilier</h1>
-        <h2>Trouvez votre bien idéal à El Oued</h2>
-        <div className="benefits"><span>⌂ &nbsp; Vente & location</span><span>♢ &nbsp; Sécurité & confiance</span><span>♧ &nbsp; Accompagnement personnalisé</span></div>
-        <form className="search" onSubmit={search}>
-          <label>Type de bien<select value={type} onChange={e=>setType(e.target.value)}><option>Tous les biens</option><option>Appartement</option><option>Villa</option><option>Terrain</option><option>Local commercial</option></select></label>
-          <label>Localisation<select value={district} onChange={e=>setDistrict(e.target.value)}><option>Tout El Oued</option><option>Centre-ville</option><option>18 Février</option><option>Chott</option><option>Robbah</option></select></label>
-          <label>Budget<select value={budget} onChange={e=>setBudget(e.target.value)}><option>Sans limite</option><option>Moins de 30 000 DA</option><option>30 000 – 60 000 DA</option><option>Plus de 60 000 DA</option></select></label>
-          <button type="submit">⌕ &nbsp; Rechercher</button>
-        </form>
-        {notice && <p className="notice" role="status">{notice}</p>}
+  return <>
+    {view === 'home' ? <section className="hero">
+      <div className="hero-top">
+        <b className="brand">عقارات <span>سوف</span></b>
+        <button className="glass" onClick={() => setModal('account')}>حسابي</button>
       </div>
-    </section>
+      <div className="hero-text">
+        <h1>اعثر على شقتك<br /><span>في الوادي</span></h1>
+        <p>تصفّح الشقق المجهزة وغير المجهزة للكراء، أو أضف إعلان شقتك بخطوات بسيطة وواضحة.</p>
+        <button className="pill white" onClick={() => setView('list')}>تصفّح الشقق</button>
+        <button className="pill line" onClick={() => setModal('add')}>+ أضف شقتك</button>
+      </div>
+    </section> : <>
+      <header className="top"><b className="brand">عقارات <span>سوف</span></b></header>
+      <main>
+        <h2 className="head">شقق للكراء في ولاية الوادي</h2>
+        <div className="filters">
+          <div className="tabs">
+            {[['', 'الكل'], ['furnished', 'مجهزة'], ['unfurnished', 'غير مجهزة']].map(([v, t]) =>
+              <button key={v} className={filters.kind === v ? 'on' : ''} onClick={() => set({ kind: v })}>{t}</button>)}
+          </div>
+          <select value={filters.commune} onChange={e => set({ commune: e.target.value })}>
+            <option value="">كل البلديات</option>
+            {COMMUNES.map(c => <option key={c}>{c}</option>)}
+          </select>
+          <input type="number" min="0" placeholder="أقصى سعر (دج)" value={filters.max} onChange={e => set({ max: e.target.value })} />
+        </div>
+        <Listings filters={filters} onOpen={setSelected} version={version} />
+      </main>
+    </>}
 
-    <section className="categories" id="categories">
-      {categories.map(c=><button className={`category ${c.cls}`} key={c.name} onClick={()=>setNotice(`Catégorie sélectionnée : ${c.name}. Les annonces seront connectées ici.`)}>
-        <span className="cat-icon">{c.icon}</span><span><b>{c.name}</b><small>{c.detail}</small></span><span className="arrow">→</span>
-      </button>)}
-    </section>
+    <nav className="nav">
+      <button className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}><Search />الشقق</button>
+      <button className="add" onClick={() => setModal('add')}><span><Plus /></span>أضف</button>
+      <button onClick={() => setModal('account')}><User />حسابي</button>
+    </nav>
 
-    <Listings version={version} />
-
-    <section className="services" id="services">
-      <div><b>♧</b> Accompagnement personnalisé</div><div><b>◇</b> Annonces vérifiées par l’administration</div><div><b>⌁</b> Mise en relation sécurisée</div>
-    </section>
-    <footer id="about"><span>© {new Date().getFullYear()} SOUF Immobilier</span><span id="contact">Votre partenaire immobilier à El Oued</span></footer>
-    {accountOpen && <Account onClose={() => setAccountOpen(false)} onAdmin={() => { setAccountOpen(false); setAdminOpen(true); }} />}
-    {postOpen && <AddListing onClose={() => setPostOpen(false)} onLogin={() => { setPostOpen(false); setAccountOpen(true); }} />}
-    {adminOpen && <AdminPanel onClose={() => { setAdminOpen(false); setVersion(v => v + 1); }} />}
-  </main>;
+    {selected && <Detail l={selected} onClose={() => setSelected(null)} onLogin={() => setModal('account')} />}
+    {modal === 'account' && <Account onClose={close} onAdmin={() => setModal('admin')} />}
+    {modal === 'add' && <AddListing onClose={close} onLogin={() => setModal('account')} />}
+    {modal === 'admin' && <Admin onClose={close} />}
+  </>;
 }

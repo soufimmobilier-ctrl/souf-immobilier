@@ -1,126 +1,118 @@
 import React, { useEffect, useState } from 'react';
-import { supabase } from './Account.jsx';
+import { supabase, fmt, KIND, UNIT, DIST, HEATER, NEAR, resized, useSession } from './lib.js';
 
-const distance = { very_close: 'très proche', medium: 'moyenne', far: 'loin' };
-const heater = { chauffe_eau: 'Chauffe-eau', chauffe_bain: 'Chauffe-bain', none: 'Sans eau chaude' };
-const nearby = [['near_transport','Transport'],['near_school','Écoles'],['near_mosque','Mosquée'],['near_grocery','Alimentation'],['near_clothes','Vêtements'],['near_fastfood','Fast-food']];
-
-// Cloudinary serves a size and format adapted to the device
-const resized = (url, width = 700) => url.replace('/upload/', `/upload/f_auto,q_auto,c_limit,w_${width}/`);
-
-const card = { background: '#fff', color: '#172235', borderRadius: 16, overflow: 'hidden', boxShadow: '0 8px 24px #0004' };
-const action = { border: 0, borderRadius: 10, padding: '12px 16px', fontSize: 16, fontWeight: 700, color: '#fff', cursor: 'pointer' };
-
-function Card({ l, price, children }) {
-  const unit = l.kind === 'furnished' ? 'nuit' : 'mois';
-  return <article style={card}>
-    <Photos photos={l.photos} />
-    <div style={{ padding: 14 }}>
-      <b style={{ fontSize: 20, color: '#d97300' }}>{price} DA / {unit}</b>
-      <p><b>{l.commune}</b> · {l.district}<br />{l.kind === 'furnished' ? 'Meublé' : 'Non meublé'} · {l.rooms} pièce(s)</p>
-      <details>
-        <summary>Tous les détails</summary>
-        <ul style={{ paddingLeft: 18 }}>
-          <li>{l.property_type === 'ground' ? 'Rez-de-chaussée' : `Immeuble, étage ${l.floor}, ${l.apartments_count} appartement(s), ${l.private_entrance ? 'escalier indépendant' : 'entrée collective'}`}</li>
-          {l.kind === 'furnished' && <li>{l.fridges} réfrigérateur(s), {l.air_conditioners} climatiseur(s)</li>}
-          <li>{heater[l.water_heater]}</li>
-          <li>{l.water_tank_liters ? `Réservoir ${l.water_tank_liters} L` : 'Sans réservoir'}, {l.water_pump ? 'avec pompe' : 'sans pompe'}</li>
-          <li>Eau 24h/24 : {l.water_24h ? 'oui' : 'non'}</li>
-          {nearby.map(([k, label]) => <li key={k}>{label} : {distance[l[k]]}</li>)}
-          {l.min_months && <li>Avance minimale : {l.min_months} mois</li>}
-        </ul>
-        {l.description && <p>{l.description}</p>}
-      </details>
-      {children}
-    </div>
-  </article>;
-}
-
-const strip = { display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory' };
-const slide = { flex: '0 0 100%', scrollSnapAlign: 'start', objectFit: 'contain' };
-
-// Photos shown whole; a tap opens them full screen
-function Photos({ photos }) {
+// Photos are shown whole; a tap opens them full screen
+export function Photos({ photos }) {
   const [open, setOpen] = useState(null);
   return <>
-    <div style={{ ...strip, background: '#111' }}>
-      {photos.map((p, i) => <img key={p} src={resized(p)} alt={`Photo ${i + 1}`} loading="lazy" onClick={() => setOpen(i)} style={{ ...slide, width: '100%', height: 260, cursor: 'pointer' }} />)}
+    <div className="strip" dir="ltr">
+      {photos.map((p, i) => <img key={p} src={resized(p)} alt={`صورة ${i + 1}`} loading="lazy" onClick={() => setOpen(i)} />)}
     </div>
-    <p style={{ margin: '6px 14px 0', fontSize: 13, color: '#667' }}>{photos.length} photo(s) · touchez pour agrandir{photos.length > 1 ? ', glissez pour voir les autres' : ''}</p>
-    {open !== null && <div style={{ position: 'fixed', inset: 0, zIndex: 30, background: '#000', display: 'flex', flexDirection: 'column' }}>
-      <button style={{ ...action, background: '#333', margin: 12 }} onClick={() => setOpen(null)}>✕ Fermer</button>
-      <div style={{ ...strip, flex: 1, minHeight: 0 }} ref={el => { if (el && !el.dataset.ready) { el.dataset.ready = '1'; el.scrollLeft = open * el.clientWidth; } }}>
-        {photos.map((p, i) => <img key={p} src={resized(p, 1280)} alt={`Photo ${i + 1} en grand`} style={{ ...slide, width: '100%', height: '100%' }} />)}
+    <p className="hint">{photos.length} صورة · المس الصورة لتكبيرها{photos.length > 1 ? ' واسحب لرؤية الباقي' : ''}</p>
+    {open !== null && <div className="viewer">
+      <button className="btn dark" onClick={() => setOpen(null)}>✕ إغلاق</button>
+      <div className="strip big" dir="ltr" ref={el => { if (el && !el.dataset.ready) { el.dataset.ready = '1'; el.scrollLeft = open * el.clientWidth; } }}>
+        {photos.map((p, i) => <img key={p} src={resized(p, 1280)} alt={`صورة ${i + 1}`} />)}
       </div>
     </div>}
   </>;
 }
 
-const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(270px,1fr))', gap: 16 };
+function Card({ l, onOpen }) {
+  return <article className="card" onClick={() => onOpen(l)}>
+    <img src={resized(l.photos[0], 400)} alt="" loading="lazy" />
+    <div className="info">
+      <b className="price">{fmt(l.public_price)} دج / {UNIT[l.kind]}</b>
+      <div className="title">{l.commune} - {l.district}</div>
+      <div className="chips">
+        <span className={l.kind}>{KIND[l.kind]}</span>
+        <span>{l.rooms} غرف</span>
+        <span>{l.property_type === 'ground' ? 'أرضي' : `الطابق ${l.floor}`}</span>
+      </div>
+    </div>
+  </article>;
+}
 
-export default function Listings({ version }) {
+export default function Listings({ filters, onOpen, version }) {
   const [list, setList] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
-    supabase.from('public_listings').select('*').order('created_at', { ascending: false }).limit(60)
+    supabase.from('public_listings').select('*').order('created_at', { ascending: false }).limit(100)
       .then(({ data, error }) => { if (error) setError(error.message); else setList(data); });
   }, [version]);
 
-  return <section style={{ width: 'min(1160px,91%)', margin: '24px auto' }}>
-    <h2>Annonces disponibles</h2>
-    {error && <p>Erreur : {error}</p>}
-    {!error && !list && <p>Chargement...</p>}
-    {list?.length === 0 && <p>Aucune annonce publiée pour le moment.</p>}
-    <div style={grid}>{list?.map(l => <Card key={l.id} l={l} price={l.public_price} />)}</div>
+  const shown = (list || []).filter(l =>
+    (!filters.kind || l.kind === filters.kind) &&
+    (!filters.commune || l.commune === filters.commune) &&
+    (!filters.max || l.public_price <= Number(filters.max)));
+
+  return <section className="results">
+    {error && <p>خطأ: {error}</p>}
+    {!error && !list && <p>جاري التحميل...</p>}
+    {list && <p className="count">{shown.length} إعلان</p>}
+    {list && shown.length === 0 && <p>لا توجد إعلانات مطابقة.</p>}
+    <div className="grid">{shown.map(l => <Card key={l.id} l={l} onOpen={onOpen} />)}</div>
   </section>;
 }
 
-export function AdminPanel({ onClose }) {
-  const [list, setList] = useState(null);
+export function Detail({ l, onClose, onLogin }) {
+  const session = useSession();
+  const furnished = l.kind === 'furnished';
+  const months = [1, 3, 6, 12].filter(m => m >= (l.min_months || 1));
+  const [qty, setQty] = useState(furnished ? 1 : months[0]);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
-  const [status, setStatus] = useState('pending');
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const total = l.public_price * (Number(qty) || 0);
 
-  async function load() {
-    setList(null);
-    const { data, error } = await supabase.from('listings').select('*, listing_private(*)')
-      .eq('status', status).order('created_at', { ascending: false });
-    if (error) setMessage(error.message);
-    setList(data || []);
-  }
-  useEffect(() => { load(); }, [status]);
-
-  async function decide(id, next) {
-    setMessage('');
-    const { error } = await supabase.from('listings').update({ status: next }).eq('id', id).select('id').single();
-    if (error) setMessage(error.message);
-    else load();
+  async function send(e) {
+    e.preventDefault();
+    setBusy(true);
+    const { error } = await supabase.from('requests').insert({ listing_id: l.id, full_name: name.trim(), phone: phone.trim(), quantity: Number(qty) });
+    if (error) setMessage(`خطأ: ${error.message}`);
+    else setSent(true);
+    setBusy(false);
   }
 
-  return <div style={{ position: 'fixed', inset: 0, zIndex: 10, background: '#eef0f4', color: '#172235', overflowY: 'auto', padding: 16 }}>
-    <div style={{ maxWidth: 520, margin: '0 auto' }}>
-      <button style={{ ...action, width: '100%', background: '#34465d' }} onClick={onClose}>Fermer</button>
-      <h3>Gestion des annonces</h3>
-      <select style={{ width: '100%', padding: 11, fontSize: 16, marginBottom: 14 }} value={status} onChange={e => setStatus(e.target.value)}>
-        <option value="pending">En attente</option>
-        <option value="published">Publiées</option>
-        <option value="rejected">Refusées</option>
-      </select>
-      {message && <p role="status">Erreur : {message}</p>}
-      {!list && <p>Chargement...</p>}
-      {list?.length === 0 && <p>Aucune annonce.</p>}
-      <div style={{ display: 'grid', gap: 16 }}>
-        {list?.map(l => {
-          const owner = [].concat(l.listing_private || [])[0];
-          return <Card key={l.id} l={l} price={l.public_price}>
-            <p>Prix propriétaire : {l.owner_price} DA · Commission {l.commission_mode === 'add' ? 'ajoutée' : 'retirée'}</p>
-            {owner && <p>{owner.first_name} {owner.last_name} · <a href={`tel:${owner.phone}`}>{owner.phone}</a><br />
-              <a href={`https://www.google.com/maps?q=${owner.lat},${owner.lng}`} target="_blank" rel="noreferrer">Voir sur Google Maps</a></p>}
-            <div style={{ display: 'flex', gap: 10 }}>
-              {status !== 'published' && <button style={{ ...action, background: '#238a4c' }} onClick={() => decide(l.id, 'published')}>Publier</button>}
-              {status !== 'rejected' && <button style={{ ...action, background: '#b3392f' }} onClick={() => decide(l.id, 'rejected')}>{status === 'published' ? 'Retirer' : 'Refuser'}</button>}
-            </div>
-          </Card>;
-        })}
+  const rows = [
+    ['نوع الكراء', KIND[l.kind]],
+    ['البلدية', l.commune],
+    ['الحي', l.district],
+    ['السكن', l.property_type === 'ground' ? 'طابق أرضي (دار)' : `في عمارة - الطابق ${l.floor} - ${l.apartments_count} شقق - ${l.private_entrance ? 'مدخل مستقل (دروج خاص)' : 'مدخل جماعي'}`],
+    ['عدد الغرف', l.rooms],
+    ...(furnished ? [['الثلاجات', l.fridges], ['المكيفات', l.air_conditioners]] : []),
+    ['تسخين الماء', HEATER[l.water_heater]],
+    ['خزان الماء', l.water_tank_liters ? `${fmt(l.water_tank_liters)} لتر` : 'لا يوجد'],
+    ['مضخة الماء', l.water_pump ? 'متوفرة' : 'غير متوفرة'],
+    ['الماء 24 ساعة', l.water_24h ? 'متوفر' : 'غير متوفر'],
+    ...NEAR.map(([k, label]) => [label, DIST[l[k]]]),
+    ...(l.min_months ? [['التسبيق الأدنى', `${l.min_months} شهر`]] : [])
+  ];
+
+  return <div className="page">
+    <div className="bar"><button className="btn dark" onClick={onClose}>→ رجوع</button></div>
+    <Photos photos={l.photos} />
+    <div className="body">
+      <b className="price big">{fmt(l.public_price)} دج / {UNIT[l.kind]}</b>
+      <h2>{l.commune} - {l.district}</h2>
+      <table><tbody>{rows.map(([k, v]) => <tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>
+      {l.description && <p>{l.description}</p>}
+      <div className="box">
+        <h3>اطلب هذا السكن</h3>
+        {sent ? <p className="ok">تم إرسال طلبك. سنتصل بك قريبا، وبعد الموافقة تظهر لك معلومات صاحب السكن في "حسابي ← طلباتي".</p>
+          : session === null ? <button className="btn" onClick={onLogin}>سجل الدخول لإرسال الطلب</button>
+          : session ? <form onSubmit={send}>
+            <input placeholder="الاسم واللقب" required value={name} onChange={e => setName(e.target.value)} />
+            <input dir="ltr" type="tel" placeholder="رقم الهاتف" required value={phone} onChange={e => setPhone(e.target.value)} />
+            {furnished
+              ? <label>عدد الليالي<input type="number" min="1" max="365" required value={qty} onChange={e => setQty(e.target.value)} /></label>
+              : <label>مدة التسبيق<select value={qty} onChange={e => setQty(e.target.value)}>{months.map(m => <option key={m} value={m}>{m === 12 ? 'سنة' : `${m} أشهر`}</option>)}</select></label>}
+            <p>المبلغ الإجمالي: <b>{fmt(total)} دج</b></p>
+            <button className="btn" disabled={busy}>{busy ? '...' : 'إرسال الطلب'}</button>
+          </form> : <p>جاري التحميل...</p>}
+        {message && <p role="status">{message}</p>}
       </div>
     </div>
   </div>;
