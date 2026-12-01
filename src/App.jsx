@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import Account from './Account.jsx';
+import AddListing from './AddListing.jsx';
 
 const categories = [
   { name: 'Appartements', icon: '▥', detail: 'Découvrir les appartements', cls: 'apartments' },
@@ -14,6 +15,7 @@ export default function App() {
   const [budget, setBudget] = useState('Sans limite');
   const [notice, setNotice] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
+  const [postOpen, setPostOpen] = useState(false);
 
   function search(e) {
     e.preventDefault();
@@ -34,7 +36,7 @@ export default function App() {
         <a href="#contact">Contact</a>
       </nav>
       <button className="account" onClick={() => setAccountOpen(true)}>Mon compte</button>
-      <button className="post" onClick={() => setNotice('Le dépôt d’annonce sera disponible après la mise en place des comptes propriétaires et de la validation administrative.')}>＋ Déposer une annonce</button>
+      <button className="post" onClick={() => setPostOpen(true)}>＋ Déposer une annonce</button>
     </header>
 
     <section className="hero">
@@ -65,5 +67,6 @@ export default function App() {
     </section>
     <footer id="about"><span>© {new Date().getFullYear()} SOUF Immobilier</span><span id="contact">Votre partenaire immobilier à El Oued</span></footer>
     {accountOpen && <Account onClose={() => setAccountOpen(false)} />}
+    {postOpen && <AddListing onClose={() => setPostOpen(false)} onLogin={() => { setPostOpen(false); setAccountOpen(true); }} />}
   </main>;
 }
